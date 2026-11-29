@@ -422,6 +422,9 @@
       ctx.drawImage(img, 0, 0);
     }
 
+    const ULTRALYTICS_ENDPOINT = 'https://predict-6b0b6a26e3a7748fae859bbf-dproatj77a-nw.a.run.app';
+    const ULTRALYTICS_KEY = 'ul_4727af2cdfebc59f513826f6092ccde842b530c3';
+
     // Call Model API
     async function performInference(file) {
       processingBadge.classList.remove('hidden');
@@ -431,13 +434,34 @@
       const formData = new FormData();
       formData.append('file', file);
 
+      const startTime = performance.now();
+
       try {
-        const response = await fetch('/api/predict', {
-          method: 'POST',
-          body: formData
-        });
+        // Try local proxy if available, fallback directly to Cloud Run
+        let response;
+        try {
+          response = await fetch('/api/predict', { method: 'POST', body: formData });
+          if (!response.ok && response.status !== 404) {
+            throw new Error(`Proxy error: ${response.status}`);
+          }
+        } catch (e) {
+          response = null;
+        }
+
+        if (!response || !response.ok) {
+          // Direct browser call to Ultralytics Cloud Run
+          response = await fetch(ULTRALYTICS_ENDPOINT, {
+            method: 'POST',
+            headers: { 'x-api-key': ULTRALYTICS_KEY },
+            body: formData
+          });
+        }
 
         const data = await response.json();
+        const roundtrip = Math.round(performance.now() - startTime);
+        if (!data.client_roundtrip_ms) {
+          data.client_roundtrip_ms = roundtrip;
+        }
         renderResults(data);
       } catch (err) {
         console.error(err);
