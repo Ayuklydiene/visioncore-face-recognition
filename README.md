@@ -1,38 +1,140 @@
-# VisionCore — Face Recognition & Biometric Inference Console
+# VisionCore: Biometric Vision Intelligence & Inference Testbed
 
-A high-fidelity, enterprise-grade web application to test your deployed Ultralytics face recognition model.
-
-## Features
-- **Design Aesthetic**: Deep Obsidian Slate (`#090D14`) with Precision Cyan (`#00D2FF`) HUD bounding boxes & typography.
-- **Drag & Drop / File Upload**: Supports JPG, PNG, and WebP images.
-- **Webcam Support**: Live capture directly from your browser.
-- **HUD Canvas Overlays**: Renders bounding boxes, precision bracket corners, identity labels, and percentage confidence badges.
-- **Inference Telemetry**: Real-time stats showing round-trip latency, Ultralytics GPU inference time, and total detected faces.
-- **Payload Inspector**: Collapsible JSON tree showing raw responses from the Cloud Run endpoint.
+A web application designed for evaluating and benchmarking facial detection and recognition models deployed on Ultralytics Cloud Run inference infrastructure.
 
 ---
 
-## How to Run
+## Architecture Overview
 
-1. Open PowerShell or Terminal in this folder:
-   ```powershell
-   cd C:\Users\arrey\.gemini\antigravity\scratch\face-recognition-app
-   ```
+The system operates on a decoupled client-server architecture designed for low-latency visual inference:
 
-2. Run the application:
-   ```powershell
-   C:\Users\arrey\AppData\Local\Python\bin\python.exe server.py
-   ```
-   *(or simply `python server.py`)*
-
-3. Open your browser and navigate to:
-   [http://127.0.0.1:8000](http://127.0.0.1:8000)
+- **Frontend Interface**: Single-page application built with clean semantic HTML5, Tailwind CSS, and custom HTML5 Canvas rendering routines.
+- **Backend Service**: Asynchronous Python proxy leveraging Starlette and Uvicorn, handling secure payload transmission to the Cloud Run prediction endpoint without exposing API credentials to client browsers.
+- **Inference Pipeline**: Direct integration with Ultralytics Cloud Run endpoints supporting real-time bounding box extraction, confidence threshold calculation, and metric telemetry.
 
 ---
 
-## Configuration
+## Key Features
 
-Your Ultralytics deployment settings are pre-configured inside `server.py`:
-- **Endpoint**: `https://predict-6b0b6a26e3a7748fae859bbf-dproatj77a-nw.a.run.app`
-- **Model Task**: `detect` (Ayuk-Face v8)
-- **API Key**: Configured with `x-api-key` header
+- **Dynamic Canvas HUD Overlays**: Custom bounding box coordinate mapping, corner-bracket targeting indicators, identity labeling, and detection confidence scoring rendered directly onto high-resolution images.
+- **Inference Telemetry**: Real-time measurement and display of client round-trip latency, Ultralytics inference compute time, and total detection counts.
+- **Dual Input Modes**: High-resolution image file ingestion (JPEG, PNG, WEBP) alongside client-side webcam frame capture via the MediaDevices API.
+- **Payload Inspector**: Integrated JSON viewer for monitoring raw REST API response payloads and debugging model output.
+
+---
+
+## Directory Structure
+
+```
+face-recognition-app/
+├── server.py              # Application server and prediction API proxy
+├── start.bat              # Service launcher script
+├── requirements.txt       # Python runtime dependencies
+├── LICENSE                # Open-source license terms
+├── .env.example           # Environment configuration template
+├── .gitignore             # Git exclusion rules
+└── static/
+    └── index.html         # Frontend interface, canvas renderer, and telemetry logic
+```
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- Python 3.10 or higher
+- Pip package manager
+
+### Installation
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/<your-username>/face-recognition-app.git
+   cd face-recognition-app
+   ```
+
+2. Install dependencies:
+   ```bash
+   pip install starlette uvicorn requests python-multipart
+   ```
+
+3. Configure environment variables (optional):
+   ```bash
+   cp .env.example .env
+   ```
+
+### Execution
+
+Start the application service using the Python runtime:
+
+```bash
+python server.py
+```
+
+On Windows environments, the startup script can also be executed directly:
+
+```cmd
+start.bat
+```
+
+Once running, navigate to:
+
+```
+http://127.0.0.1:8000
+```
+
+---
+
+## API Reference
+
+### Health Check
+
+- **Endpoint**: `GET /api/health`
+- **Response**:
+  ```json
+  {
+    "status": "ok",
+    "target_endpoint": "https://predict-6b0b6a26e3a7748fae859bbf-dproatj77a-nw.a.run.app"
+  }
+  ```
+
+### Prediction Service
+
+- **Endpoint**: `POST /api/predict`
+- **Payload**: `multipart/form-data` with parameter `file` containing the binary image payload.
+- **Response**:
+  ```json
+  {
+    "images": [
+      {
+        "shape": [625, 500],
+        "speed": {
+          "preprocess": 2.26,
+          "inference": 369.10,
+          "postprocess": 3.48
+        },
+        "results": [
+          {
+            "name": "Identity",
+            "class": 0,
+            "confidence": 0.94,
+            "box": {
+              "x1": 179.6,
+              "y1": 138.7,
+              "x2": 377.4,
+              "y2": 398.3
+            }
+          }
+        ]
+      }
+    ],
+    "client_roundtrip_ms": 512.4
+  }
+  ```
+
+---
+
+## License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for complete terms.
